@@ -192,6 +192,63 @@ describe("Builder", () => {
     })
   })
 
+  describe("terminal event subscriptions", () => {
+    it("holds one pair while a build runs", async() => {
+      await Builder.build(context)
+
+      assert.equal(fake.listenerCount, 2)
+    })
+
+    it("still holds one pair after many builds in the same terminal", async() => {
+      for(const type of [null, "watch", "generate", null, null]) {
+        await Builder.build(context, type)
+        fake.endExecution(terminal(), 0)
+      }
+
+      await Builder.build(context)
+
+      assert.equal(terminal().sent.length, 6)
+      assert.equal(fake.listenerCount, 2)
+    })
+
+    it("holds none once the terminal is closed", async() => {
+      await Builder.build(context)
+      fake.endExecution(terminal(), 0)
+      await Builder.build(context)
+      fake.closeTerminal(terminal())
+
+      assert.equal(fake.listenerCount, 0)
+    })
+
+    it("holds none after a stop", async t => {
+      mockKill(t)
+
+      await Builder.watch(context)
+      await Builder.stop(context)
+
+      assert.equal(fake.listenerCount, 0)
+    })
+
+    it("holds none after a stop that could not signal the process", async t => {
+      mockKill(t, () => {
+        throw errno("EPERM")
+      })
+
+      await Builder.watch(context)
+      await Builder.stop(context)
+
+      assert.equal(fake.listenerCount, 0)
+    })
+
+    it("holds none after a build that could not start", async() => {
+      fake.failCreateTerminal(new Error("no terminals today"))
+
+      await Builder.build(context)
+
+      assert.equal(fake.listenerCount, 0)
+    })
+  })
+
   describe("watch", () => {
     it("builds in watch mode", async() => {
       await Builder.watch(context)

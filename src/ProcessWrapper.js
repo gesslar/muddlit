@@ -186,6 +186,21 @@ export default class ProcessWrapper extends EventEmitter {
   }
 
   /**
+   * Let go of the terminal: drop the event subscriptions and stop tracking
+   * it. The terminal and whatever runs in it are left alone. Call this when
+   * discarding a wrapper, so its listeners do not outlive it.
+   */
+  dispose() {
+    this.#disposeListeners()
+
+    if(this.#useTerminal) {
+      this.#terminal = null
+      this.#pid = null
+      this.#busy = false
+    }
+  }
+
+  /**
    * Get the process ID
    *
    * @returns {number?} The process ID or null

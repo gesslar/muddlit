@@ -71,6 +71,9 @@ export default class Builder {
 
     const [command, ...args] = buildCommand
 
+    // The previous build's wrapper is finished; release its listeners.
+    this.#processWrapper?.dispose()
+
     this.#processWrapper = new ProcessWrapper({
       command,
       args,
@@ -82,6 +85,7 @@ export default class Builder {
       await this.#processWrapper.start()
     } catch(error) {
       this.#error(`Failed to start muddy: ${error.message}`)
+      this.#processWrapper.dispose()
       this.#processWrapper = null
     }
   }
@@ -102,6 +106,7 @@ export default class Builder {
     } catch(error) {
       this.#error(`Failed to stop process: ${error.message}`)
     } finally {
+      this.#processWrapper.dispose()
       this.#processWrapper = null
     }
   }

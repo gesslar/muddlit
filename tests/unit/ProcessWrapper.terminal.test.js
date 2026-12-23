@@ -312,6 +312,94 @@ describe("ProcessWrapper (terminal mode)", () => {
     })
   })
 
+  describe("dispose", () => {
+    it("does nothing on a wrapper that was never started", () => {
+      new ProcessWrapper({command: "x"}).dispose()
+
+      assert.equal(fake.listenerCount, 0)
+    })
+
+    it("drops the terminal event subscriptions", async() => {
+      const wrapper = new ProcessWrapper({command: "x"})
+
+      await wrapper.start()
+      wrapper.dispose()
+
+      assert.equal(fake.listenerCount, 0)
+    })
+
+    it("drops them for a wrapper whose command has finished", async() => {
+      const wrapper = new ProcessWrapper({command: "x"})
+
+      await wrapper.start()
+      fake.endExecution(wrapper.getTerminal(), 0)
+      wrapper.dispose()
+
+      assert.equal(fake.listenerCount, 0)
+    })
+
+    it("is no longer running and forgets its terminal and pid", async() => {
+      const wrapper = new ProcessWrapper({command: "x"})
+
+      await wrapper.start()
+      wrapper.dispose()
+
+      assert.equal(wrapper.isRunning(), false)
+      assert.equal(wrapper.getTerminal(), null)
+      assert.equal(wrapper.getPid(), null)
+    })
+
+    it("leaves the terminal open and sends no signal", async t => {
+      const kill = mockKill(t)
+      const wrapper = new ProcessWrapper({command: "x"})
+
+      await wrapper.start()
+
+      const terminal = wrapper.getTerminal()
+
+      wrapper.dispose()
+
+      assert.deepEqual(fake.terminals, [terminal])
+      assert.equal(kill.callCount(), 0)
+    })
+
+    it("emits nothing for later events on the old terminal", async() => {
+      const wrapper = new ProcessWrapper({command: "x"})
+      const exits = events(wrapper)
+
+      await wrapper.start()
+
+      const terminal = wrapper.getTerminal()
+
+      wrapper.dispose()
+      fake.endExecution(terminal, 0)
+      fake.closeTerminal(terminal)
+
+      assert.deepEqual(exits, [])
+    })
+
+    it("can be called twice", async() => {
+      const wrapper = new ProcessWrapper({command: "x"})
+
+      await wrapper.start()
+      wrapper.dispose()
+      wrapper.dispose()
+
+      assert.equal(fake.listenerCount, 0)
+    })
+
+    it("can be started again afterwards", async() => {
+      const wrapper = new ProcessWrapper({command: "x"})
+
+      await wrapper.start()
+      wrapper.dispose()
+      await wrapper.start()
+
+      assert.equal(wrapper.isRunning(), true)
+      assert.equal(fake.listenerCount, 2)
+    })
+  })
+
   describe("stop", () => {
     it("does nothing when never started", async t => {
       const kill = mockKill(t)
