@@ -227,23 +227,27 @@ describe("ProcessWrapper (terminal mode)", () => {
       assert.deepEqual(terminal.sent, ["x", "x"])
     })
 
-    it(
-      "emits exit once per run after being started again",
-      // Known bug, so not run: start() adds listeners without disposing the
-      // previous run's, and exit fires twice. Remove the skip once fixed.
-      {skip: "start() adds listeners without disposing the previous run's"},
-      async() => {
-        const wrapper = new ProcessWrapper({command: "x"})
-        const exits = events(wrapper)
+    it("emits exit once per run after being started again", async() => {
+      const wrapper = new ProcessWrapper({command: "x"})
+      const exits = events(wrapper)
 
-        await wrapper.start()
-        fake.endExecution(wrapper.getTerminal(), 0)
-        await wrapper.start()
-        fake.endExecution(wrapper.getTerminal(), 1)
+      await wrapper.start()
+      fake.endExecution(wrapper.getTerminal(), 0)
+      await wrapper.start()
+      fake.endExecution(wrapper.getTerminal(), 1)
 
-        assert.deepEqual(exits, [[0], [1]])
-      }
-    )
+      assert.deepEqual(exits, [[0], [1]])
+    })
+
+    it("keeps one pair of terminal subscriptions across restarts", async() => {
+      const wrapper = new ProcessWrapper({command: "x"})
+
+      await wrapper.start()
+      fake.endExecution(wrapper.getTerminal(), 0)
+      await wrapper.start()
+
+      assert.equal(fake.listenerCount, 2)
+    })
   })
 
   describe("when the terminal is closed", () => {

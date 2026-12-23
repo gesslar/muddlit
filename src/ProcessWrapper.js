@@ -276,6 +276,10 @@ export default class ProcessWrapper extends EventEmitter {
 
     this.#pid = await this.#terminal.processId
 
+    // A wrapper restarted in the same terminal still holds the previous
+    // run's listeners; drop them so each run reports its exit once.
+    this.#disposeListeners()
+
     this.#disposables.push(
       vscode.window.onDidEndTerminalShellExecution(event => {
         if(event.terminal === this.#terminal) {
