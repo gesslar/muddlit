@@ -9,7 +9,7 @@
     "url": "https://github.com/gesslar/muddlit"
   },
   "engines": {
-    "vscode": "^1.125.0",
+    "vscode": "^1.150.0",
     "node": ">=24"
   },
   "categories": [
@@ -39,7 +39,7 @@
     ]
   },
   "scripts": {
-    "update": "npx npm-check-updates -u && npm install",
+    "update": "npx -y npm-check-updates -u && npm install",
     "pr": "gt submit -p --ai",
     "lint": "eslint src/",
     "lint:fix": "eslint src/ --fix",
@@ -56,14 +56,14 @@
     "major": "npm version major"
   },
   "devDependencies": {
-    "@gesslar/uglier": "^2.4.1",
-    "@types/node": "^26.0.1",
-    "@types/vscode": "^1.125.0",
-    "esbuild": "^0.28.1",
-    "eslint": "^10.5.0"
+    "@gesslar/uglier": "^2.4.2",
+    "@types/node": "^26.6.12",
+    "@types/vscode": "^1.150.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0"
   },
   "dependencies": {
-    "@gesslar/toolkit": "^5.6.0",
+    "@gesslar/toolkit": "^6.0.4",
     "ps-list": "^9.0.0"
   },
   "icon": "assets/muddler.png",
@@ -73,5 +73,9 @@
     "mud",
     "lua",
     "mudlet"
-  ]
+  ],
+  "allowScripts": {
+    "@gesslar/toolkit@6.0.4": true,
+    "esbuild@0.28.2": true
+  }
 }
