@@ -75,7 +75,7 @@
     "mudlet"
   ],
   "allowScripts": {
-    "@gesslar/toolkit@5.6.0": true,
-    "esbuild@0.28.1": true
+    "@gesslar/toolkit@6.0.4": true,
+    "esbuild@0.28.2": true
   }
 }
