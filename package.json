@@ -43,6 +43,7 @@
     "pr": "gt submit -p --ai",
     "lint": "eslint src/",
     "lint:fix": "eslint src/ --fix",
+    "test": "node --import ./tests/helpers/register.js --test \"tests/**/*.test.js\"",
     "build": "node esbuild.config.js --production",
     "build:dev": "node esbuild.config.js",
     "prepackage": "node scripts/assure-clean-vsix-directory.mjs",
