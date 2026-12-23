@@ -1,11 +1,12 @@
 import {describe, it, afterEach} from "node:test"
 import assert from "node:assert/strict"
+import {ChildProcess} from "node:child_process"
 import {realpathSync} from "node:fs"
 import {tmpdir} from "node:os"
 
 import ProcessWrapper from "../../src/ProcessWrapper.js"
 import {fake} from "../helpers/vscode.js"
-import {next, until} from "../helpers/util.js"
+import {errno, next, until} from "../helpers/util.js"
 
 const windows = process.platform === "win32"
 
@@ -263,6 +264,32 @@ describe("ProcessWrapper (direct mode)", () => {
         assert.equal(wrapper.isRunning(), false)
       }
     )
+
+    it("rejects when the child cannot be signalled", async t => {
+      const wrapper = await running()
+
+      t.mock.method(ChildProcess.prototype, "kill", () => {
+        throw errno("EPERM")
+      })
+
+      await assert.rejects(wrapper.stop(), {code: "EPERM"})
+      assert.equal(wrapper.isRunning(), true)
+    })
+
+    it("rejects when the child reports an error while stopping", async t => {
+      const wrapper = await running()
+      const failure = errno("EPERM")
+      const reported = next(wrapper, "error")
+
+      t.mock.method(ChildProcess.prototype, "kill", function() {
+        queueMicrotask(() => this.emit("error", failure))
+
+        return true
+      })
+
+      await assert.rejects(wrapper.stop(), failure)
+      assert.deepEqual(await reported, [failure])
+    })
 
     it("can be started again afterwards", async() => {
       const wrapper = await running()
