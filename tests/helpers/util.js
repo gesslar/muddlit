@@ -42,34 +42,66 @@ export const mockConsole = t => ({
  */
 export const errno = code => Object.assign(new Error(`kill ${code}`), {code})
 
+/** How long the waits below hold on before giving up, in milliseconds. */
+const DEADLINE = 10_000
+
 /**
- * Wait for an event and return its arguments.
+ * Wait for an event and return its arguments. Rejects if the event has not
+ * arrived by the deadline, so a child that never reports cannot stall the run.
  *
  * @param {import("node:events").EventEmitter} emitter - The emitter.
  * @param {string} event - The event name.
+ * @param {number} [deadline] - Milliseconds to wait.
  * @returns {Promise<Array<any>>} The event arguments.
  */
-export const next = (emitter, event) => once(emitter, event)
+export const next = async(emitter, event, deadline = DEADLINE) => {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), deadline)
+
+  try {
+    return await once(emitter, event, {signal: controller.signal})
+  } catch(error) {
+    if(error.name === "AbortError")
+      throw new Error(`no "${event}" event within ${deadline} ms`)
+
+    throw error
+  } finally {
+    clearTimeout(timer)
+  }
+}
 
 /**
- * Collect emitted chunks until they contain the given text.
+ * Collect emitted chunks until they contain the given text. Rejects if the
+ * text has not arrived by the deadline, so a child that stays alive without
+ * printing it cannot stall the run.
  *
  * @param {import("node:events").EventEmitter} emitter - The emitter.
  * @param {string} event - The event name, e.g. "stdout".
  * @param {string} text - The text to wait for.
+ * @param {number} [deadline] - Milliseconds to wait.
  * @returns {Promise<string>} Everything received up to and including the text.
  */
-export const until = (emitter, event, text) => new Promise(resolve => {
-  let seen = ""
+export const until = (emitter, event, text, deadline = DEADLINE) =>
+  new Promise((resolve, reject) => {
+    let seen = ""
 
-  const listener = chunk => {
-    seen += chunk
+    const listener = chunk => {
+      seen += chunk
 
-    if(seen.includes(text)) {
-      emitter.off(event, listener)
-      resolve(seen)
+      if(seen.includes(text)) {
+        clearTimeout(timer)
+        emitter.off(event, listener)
+        resolve(seen)
+      }
     }
-  }
 
-  emitter.on(event, listener)
-})
+    const timer = setTimeout(() => {
+      emitter.off(event, listener)
+      reject(new Error(
+        `no ${JSON.stringify(text)} on "${event}" within ${deadline} ms; `
+        + `got ${JSON.stringify(seen)}`
+      ))
+    }, deadline)
+
+    emitter.on(event, listener)
+  })
