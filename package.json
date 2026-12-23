@@ -39,7 +39,7 @@
     ]
   },
   "scripts": {
-    "update": "npx npm-check-updates -u && npm install",
+    "update": "npx -y npm-check-updates -u && npm install",
     "pr": "gt submit -p --ai",
     "lint": "eslint src/",
     "lint:fix": "eslint src/ --fix",
