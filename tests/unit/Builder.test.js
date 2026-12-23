@@ -189,6 +189,18 @@ describe("Builder", () => {
         assert.deepEqual(terminal().sent, ["npx -y @gesslar/muddy"])
         assert.equal(fake.errors.length, 1)
       })
+
+      it("reports each failure when two builds fail at once", async() => {
+        fake.failCreateTerminal(new Error("no terminals today"))
+
+        await Promise.all([Builder.build(context), Builder.build(context)])
+
+        assert.deepEqual(fake.errors, [
+          "Failed to start muddy: no terminals today",
+          "Failed to start muddy: no terminals today",
+        ])
+        assert.equal(fake.listenerCount, 0)
+      })
     })
   })
 
@@ -244,6 +256,22 @@ describe("Builder", () => {
       fake.failCreateTerminal(new Error("no terminals today"))
 
       await Builder.build(context)
+
+      assert.equal(fake.listenerCount, 0)
+    })
+
+    it("holds none after a stop that arrives while the terminal is starting", async t => {
+      mockKill(t)
+
+      const shell = Promise.withResolvers()
+
+      fake.addTerminal(TERMINAL, shell.promise)
+
+      const building = Builder.watch(context)
+
+      await Builder.stop(context)
+      shell.resolve(4242)
+      await building
 
       assert.equal(fake.listenerCount, 0)
     })
@@ -357,6 +385,17 @@ describe("Builder", () => {
       assert.deepEqual(fake.errors, [])
     })
 
+    it("keeps track of a build that starts while the stop is finishing", async t => {
+      mockKill(t)
+
+      await Builder.watch(context)
+      await Promise.all([Builder.stop(context), Builder.build(context)])
+      await Builder.build(context)
+
+      assert.deepEqual(fake.errors, ["Terminal is already busy."])
+      assert.equal(fake.listenerCount, 2)
+    })
+
     it("counts an already-gone process as stopped", async t => {
       mockKill(t, () => {
         throw errno("ESRCH")
@@ -393,6 +432,21 @@ describe("Builder", () => {
 
         assert.deepEqual(fake.errors, ["Failed to stop process: kill EPERM"])
         assert.equal(terminal().sent.length, 2)
+      })
+
+      it("reports each failure when two stops fail at once", async t => {
+        mockKill(t, () => {
+          throw errno("EPERM")
+        })
+
+        await Builder.watch(context)
+        await Promise.all([Builder.stop(context), Builder.stop(context)])
+
+        assert.deepEqual(fake.errors, [
+          "Failed to stop process: kill EPERM",
+          "Failed to stop process: kill EPERM",
+        ])
+        assert.equal(fake.listenerCount, 0)
       })
     })
   })

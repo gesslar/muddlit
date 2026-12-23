@@ -22,6 +22,20 @@ export default class Builder {
     [showErrorMessage,Term.error].forEach(f => f(msg))
 
   /**
+   * Let go of a wrapper. Another command may have replaced or released the
+   * current one while this one was being awaited, so the wrapper is passed
+   * in, and the current one is forgotten only if it is still the same.
+   *
+   * @param {ProcessWrapper} wrapper - The wrapper to dispose.
+   */
+  static #release = wrapper => {
+    wrapper.dispose()
+
+    if(this.#processWrapper === wrapper)
+      this.#processWrapper = null
+  }
+
+  /**
    * Get the build command
    *
    * @param {string?} type - The type of build to run
@@ -74,19 +88,20 @@ export default class Builder {
     // The previous build's wrapper is finished; release its listeners.
     this.#processWrapper?.dispose()
 
-    this.#processWrapper = new ProcessWrapper({
+    const wrapper = new ProcessWrapper({
       command,
       args,
       terminalName: this.#terminalName,
       useTerminal: true
     })
 
+    this.#processWrapper = wrapper
+
     try {
-      await this.#processWrapper.start()
+      await wrapper.start()
     } catch(error) {
       this.#error(`Failed to start muddy: ${error.message}`)
-      this.#processWrapper.dispose()
-      this.#processWrapper = null
+      this.#release(wrapper)
     }
   }
 
@@ -97,17 +112,18 @@ export default class Builder {
    * @returns {Promise<void>}
    */
   static stop = async _context => {
-    if(!this.#processWrapper?.isRunning())
+    const wrapper = this.#processWrapper
+
+    if(!wrapper?.isRunning())
       return
 
     try {
-      await this.#processWrapper.stop()
+      await wrapper.stop()
       this.#info("Build process stopped.")
     } catch(error) {
       this.#error(`Failed to stop process: ${error.message}`)
     } finally {
-      this.#processWrapper.dispose()
-      this.#processWrapper = null
+      this.#release(wrapper)
     }
   }
 

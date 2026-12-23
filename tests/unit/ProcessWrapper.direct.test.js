@@ -117,18 +117,15 @@ describe("ProcessWrapper (direct mode)", () => {
 
     it("runs in the given working directory", async() => {
       const cwd = realpathSync(tmpdir())
-      const wrapper = node("process.stdout.write(process.cwd())", {cwd})
-      const exit = next(wrapper, "exit")
-      let output = ""
+      const wrapper = node("console.log(process.cwd())", {cwd})
 
-      wrapper.on("stdout", chunk => {
-        output += chunk
-      })
+      // Wait for the whole line rather than for the exit: the child's exit
+      // can be reported before its last output has been read.
+      const output = until(wrapper, "stdout", "\n")
 
       await wrapper.start()
-      await exit
 
-      assert.equal(realpathSync(output), cwd)
+      assert.equal(realpathSync((await output).trim()), cwd)
     })
 
     it("adds the given env to the inherited environment", async t => {

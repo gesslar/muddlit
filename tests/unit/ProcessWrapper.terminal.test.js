@@ -52,6 +52,9 @@ describe("ProcessWrapper (terminal mode)", () => {
 
     it("falls back to \"Process\" for a null or empty terminal name", async() => {
       await new ProcessWrapper({command: "x", terminalName: null}).start()
+
+      assert.equal(fake.created[0].name, "Process")
+
       fake.reset()
       await new ProcessWrapper({command: "x", terminalName: ""}).start()
 
@@ -397,6 +400,45 @@ describe("ProcessWrapper (terminal mode)", () => {
 
       assert.equal(wrapper.isRunning(), true)
       assert.equal(fake.listenerCount, 2)
+    })
+
+    it("stays let go when disposed while the shell is still starting", async() => {
+      const shell = Promise.withResolvers()
+      const wrapper = new ProcessWrapper({command: "x"})
+
+      fake.addTerminal("Process", shell.promise)
+
+      const starting = wrapper.start()
+
+      wrapper.dispose()
+      shell.resolve(4242)
+      await starting
+
+      assert.equal(fake.listenerCount, 0)
+      assert.equal(wrapper.isRunning(), false)
+      assert.equal(wrapper.getTerminal(), null)
+      assert.equal(wrapper.getPid(), null)
+    })
+
+    it("watches only the latest start when restarted while still starting", async() => {
+      const shell = Promise.withResolvers()
+      const wrapper = new ProcessWrapper({command: "x"})
+      const exits = events(wrapper)
+      const terminal = fake.addTerminal("Process", shell.promise)
+
+      const first = wrapper.start()
+
+      wrapper.dispose()
+
+      const second = wrapper.start()
+
+      shell.resolve(4242)
+      await Promise.all([first, second])
+      fake.endExecution(terminal, 0)
+
+      assert.equal(fake.listenerCount, 2)
+      assert.equal(wrapper.getPid(), 4242)
+      assert.deepEqual(exits, [[0]])
     })
   })
 

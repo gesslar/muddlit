@@ -289,7 +289,15 @@ export default class ProcessWrapper extends EventEmitter {
     this.#terminal.sendText(commandLine)
     this.#busy = true
 
-    this.#pid = await this.#terminal.processId
+    const terminal = this.#terminal
+    const pid = await terminal.processId
+
+    // Disposed, stopped or closed while the shell was starting: the terminal
+    // has been let go, so there is nothing to watch.
+    if(this.#terminal !== terminal)
+      return
+
+    this.#pid = pid
 
     // A wrapper restarted in the same terminal still holds the previous
     // run's listeners; drop them so each run reports its exit once.

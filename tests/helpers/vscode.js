@@ -146,7 +146,8 @@ export const fake = {
    * Open a terminal as if the user (or an earlier build) had created it.
    *
    * @param {string} name - The terminal name.
-   * @param {number} [processId] - The shell process id.
+   * @param {number|Promise<number|undefined>} [processId] - The shell process
+   *   id. Pass a pending promise for a terminal whose shell is still starting.
    * @returns {FakeTerminal} The terminal.
    */
   addTerminal(name, processId = state.nextProcessId) {
