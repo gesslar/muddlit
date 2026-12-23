@@ -9,7 +9,7 @@
     "url": "https://github.com/gesslar/muddlit"
   },
   "engines": {
-    "vscode": "^1.125.0",
+    "vscode": "^1.150.0",
     "node": ">=24"
   },
   "categories": [
