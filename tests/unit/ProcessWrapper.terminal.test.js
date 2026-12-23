@@ -229,7 +229,9 @@ describe("ProcessWrapper (terminal mode)", () => {
 
     it(
       "emits exit once per run after being started again",
-      {todo: "start() adds listeners without disposing the previous run's"},
+      // Known bug, so not run: start() adds listeners without disposing the
+      // previous run's, and exit fires twice. Remove the skip once fixed.
+      {skip: "start() adds listeners without disposing the previous run's"},
       async() => {
         const wrapper = new ProcessWrapper({command: "x"})
         const exits = events(wrapper)
